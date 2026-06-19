@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse | Developer Feed & Share</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="stars-bg"></div>
+    <div class="glow-container">
+        <div class="glow-sphere glow-1"></div>
+        <div class="glow-sphere glow-2"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-wrapper">
+                    <div class="logo-icon">
+                        <i data-lucide="database"></i>
+                        <span class="logo-pulse"></span>
+                    </div>
+                    <div class="logo-text">
+                        <h1>BigQuery <span>Release Pulse</span></h1>
+                        <p class="subtitle">Real-time Cloud Release Notes Dashboard</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <div class="status-badge" id="statusBadge">
+                    <span class="status-dot green"></span>
+                    <span class="status-text">Connected</span>
+                </div>
+                
+                <button class="btn btn-refresh" id="refreshBtn" title="Fetch latest release notes">
+                    <i data-lucide="refresh-cw" id="refreshIcon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Search and Filter Bar -->
+        <section class="control-panel glass-card">
+            <div class="search-box">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="searchInput" placeholder="Search release notes by keyword (e.g. embedding, JSON, table)..." autocomplete="off">
+                <button class="clear-search-btn" id="clearSearchBtn" style="display:none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="filters-row">
+                <div class="filter-group" id="typeFilters">
+                    <button class="filter-pill active" data-type="all">All Updates <span class="badge" id="count-all">0</span></button>
+                    <button class="filter-pill" data-type="feature">Features <span class="badge" id="count-feature">0</span></button>
+                    <button class="filter-pill" data-type="change">Changes <span class="badge" id="count-change">0</span></button>
+                    <button class="filter-pill" data-type="fix">Fixes <span class="badge" id="count-fix">0</span></button>
+                    <button class="filter-pill" data-type="other">Other <span class="badge" id="count-other">0</span></button>
+                </div>
+
+                <div class="layout-toggle">
+                    <button class="layout-btn active" id="viewTimeline" title="Timeline View">
+                        <i data-lucide="git-commit"></i>
+                    </button>
+                    <button class="layout-btn" id="viewGrid" title="Grid View">
+                        <i data-lucide="layout-grid"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats Bar -->
+        <div class="stats-summary" id="statsSummary">
+            <div class="stat-item">
+                <span class="stat-label">Total Notes:</span>
+                <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-label">Last Checked:</span>
+                <span class="stat-value" id="statLastChecked">Never</span>
+            </div>
+        </div>
+
+        <!-- Release Notes Feed Area -->
+        <main class="feed-container timeline-layout" id="feedContainer">
+            <!-- Loading Skeleton (Repeated 4 times) -->
+            <div class="loading-skeletons" id="loadingState">
+                <div class="skeleton-card glass-card">
+                    <div class="skeleton-header">
+                        <div class="skeleton-circle"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line medium"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card glass-card">
+                    <div class="skeleton-header">
+                        <div class="skeleton-circle"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                    </div>
+                </div>
+                <div class="skeleton-card glass-card">
+                    <div class="skeleton-header">
+                        <div class="skeleton-circle"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line medium"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feed Content (Dynamically injected) -->
+            <div class="feed-list" id="feedList"></div>
+
+            <!-- Empty State -->
+            <div class="empty-state glass-card" id="emptyState" style="display:none;">
+                <div class="empty-icon">
+                    <i data-lucide="search-code"></i>
+                </div>
+                <h3>No release notes found</h3>
+                <p>We couldn't find any updates matching your search query or filter criteria.</p>
+                <button class="btn btn-primary" id="resetFiltersBtn">Reset Filters</button>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Pulse &bull; Created with Python Flask, HTML5, Vanilla JS, and CSS Custom Properties.</p>
+            <p class="gcp-disclaimer">This utility pulls public release data from Google Cloud RSS Feed and is not an official Google Cloud product.</p>
+        </footer>
+    </div>
+
+    <!-- TWEET COMPOSER MODAL -->
+    <div class="modal-overlay" id="tweetModal">
+        <div class="modal-card glass-card">
+            <button class="modal-close-btn" id="closeModalBtn" title="Close Composer">
+                <i data-lucide="x"></i>
+            </button>
+            
+            <div class="modal-header-section">
+                <div class="modal-title-wrapper">
+                    <i data-lucide="twitter" class="twitter-icon"></i>
+                    <h2>Share Update on X (Twitter)</h2>
+                </div>
+                <p class="modal-subtitle">Format and review your release announcement before posting.</p>
+            </div>
+
+            <div class="modal-grid">
+                <!-- Composer Side -->
+                <div class="composer-side">
+                    <label class="input-label">Select Template Style</label>
+                    <div class="template-selector">
+                        <button class="template-pill active" data-style="punchy">🚀 Punchy Highlight</button>
+                        <button class="template-pill" data-style="summary">📝 Quick Summary</button>
+                        <button class="template-pill" data-style="formal">💼 Technical Announcement</button>
+                    </div>
+
+                    <div class="textarea-wrapper">
+                        <label for="tweetContent" class="input-label">Tweet Draft</label>
+                        <textarea id="tweetContent" rows="7" maxlength="500" placeholder="Compose your tweet..."></textarea>
+                        <div class="textarea-footer">
+                            <span class="char-count-wrapper">
+                                <span id="charCount">0</span>/280 characters
+                            </span>
+                            <span class="warning-msg" id="charWarning" style="display:none;">Exceeds X (280) standard limit</span>
+                        </div>
+                    </div>
+
+                    <div class="composer-actions">
+                        <button class="btn btn-secondary" id="copyTweetBtn">
+                            <i data-lucide="copy"></i>
+                            <span>Copy Text</span>
+                        </button>
+                        <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-tweet-post" id="postTweetLink">
+                            <i data-lucide="send"></i>
+                            <span>Post on X</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Preview Side (Mock Twitter Card) -->
+                <div class="preview-side">
+                    <label class="input-label">Live Mock Post Preview</label>
+                    <div class="x-card">
+                        <div class="x-card-header">
+                            <div class="x-avatar-col">
+                                <div class="x-avatar">BQ</div>
+                            </div>
+                            <div class="x-user-info">
+                                <div class="x-user-row">
+                                    <span class="x-display-name">BigQuery Pulse</span>
+                                    <span class="x-verified-badge" title="Verified Brand">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true" class="x-svg-verified"><g><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.99-3.818-3.99-.48 0-.94.1-1.348.27C14.825 2.515 13.512 1.5 12 1.5s-2.825 1.015-3.422 2.28c-.406-.17-.866-.27-1.348-.27-2.108 0-3.818 1.78-3.818 3.99 0 .495.084.965.238 1.4-1.273.65-2.148 2.02-2.148 3.6 0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.71 3.99 3.818 3.99.48 0 .94-.1 1.348-.27.597 1.265 1.91 2.28 3.422 2.28s2.825-1.015 3.422-2.28c.406.17.866.27 1.348.27 2.108 0 3.818-1.78 3.818-3.99 0-.495-.084-.965-.238-1.4 1.273-.65 2.148-2.02 2.148-3.6zm-12.5 3.5l-3.5-3.5 1.414-1.414 2.086 2.086 5.586-5.586 1.414 1.414-7 7z"></path></g></svg>
+                                    </span>
+                                    <span class="x-handle">@BigQueryPulse</span>
+                                    <span class="x-dot">&bull;</span>
+                                    <span class="x-time">Just now</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="x-card-body">
+                            <p class="x-tweet-text" id="xPreviewText">🚀 BigQuery Update!</p>
+                            
+                            <!-- Attached link card mockup -->
+                            <div class="x-link-card">
+                                <div class="x-link-card-image">
+                                    <div class="gcp-logo-card">
+                                        <i data-lucide="database" class="logo-watermark"></i>
+                                        <span>Google Cloud</span>
+                                    </div>
+                                </div>
+                                <div class="x-link-card-content">
+                                    <div class="x-link-domain">cloud.google.com</div>
+                                    <div class="x-link-title" id="xPreviewTitle">BigQuery - Release Notes</div>
+                                    <div class="x-link-desc">Explore the official release notes and documentation updates for BigQuery.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="x-card-footer">
+                            <div class="x-action"><i data-lucide="message-circle"></i><span>0</span></div>
+                            <div class="x-action"><i data-lucide="repeat"></i><span>0</span></div>
+                            <div class="x-action"><i data-lucide="heart"></i><span>0</span></div>
+                            <div class="x-action"><i data-lucide="share"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-notification" id="toast">
+        <i data-lucide="check-circle" class="toast-icon"></i>
+        <span class="toast-message" id="toastMessage">Copied to clipboard!</span>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
